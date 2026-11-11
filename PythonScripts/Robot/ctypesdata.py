@@ -33,6 +33,7 @@ class DPB_I2cSensors(ctypes.Structure):
         ]
 
 ctype_map = {
+    'bool': ctypes.c_bool,
     'int': ctypes.c_int,
     'float': ctypes.c_float,
     'char': ctypes.c_char,
