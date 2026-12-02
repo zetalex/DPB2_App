@@ -246,6 +246,7 @@
         "pedstag": "0",
         "clock": "DPB",
         "rmont": "1",
+        "linksel": "AUR0",
         "channels": [
             {
                 "chcontrol":0,
@@ -427,6 +428,7 @@
         "pedstag": "0",
         "clock": "DPB",
         "rmont": "1",
+        "linksel": "AUR0",
         "channels": [
              {
                 "chcontrol":0,
@@ -608,6 +610,7 @@
         "tdmtxbackup": "ON",
         "tdmrxmain": "ON",
         "tdmrxbackup": "ON",
+        "dmasource": "DIG",
         "SFPs": [
             {
                 "templim": 50,
