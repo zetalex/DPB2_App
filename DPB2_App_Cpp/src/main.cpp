@@ -243,6 +243,7 @@ static void *monitoring_thread(void *arg)
 	#endif
 	int eth_status[2];
 	char eth_active_slave[16];
+	int eth_slave_rc;
 	uint8_t tdm_active_link = -1;
 	uint8_t tdm_main_mgt_status = -1;
 	uint8_t tdm_backup_mgt_status = -1;
@@ -265,6 +266,11 @@ static void *monitoring_thread(void *arg)
 	float ams_volt[AMS_VOLT_NUM_CHAN];
 	int temp_chan[AMS_TEMP_NUM_CHAN] = {7,8,20};
 	int volt_chan[AMS_VOLT_NUM_CHAN] = {9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29};
+
+	// APU usage per core, averaged over each monitoring period
+	struct apu_usage_state apu_state = {};
+	float apu_usage[APU_NUM_CORES];
+	int apu_usage_rc;
 
 	float volt_sfp0_2[INA3221_NUM_CHAN];
 	float volt_sfp3_5[INA3221_NUM_CHAN];
@@ -392,6 +398,11 @@ static void *monitoring_thread(void *arg)
 		if (rc) {
 			LOG_PRINTF("Reading Error AMS Voltage\r\n");
 		}
+		// The first call has no previous sample (-EAGAIN), so the usage is only sent from the second period
+		apu_usage_rc = apu_cpu_usage(&apu_state, apu_usage);
+		if (apu_usage_rc && apu_usage_rc != -EAGAIN) {
+			LOG_PRINTF("Reading Error APU usage\r\n");
+		}
 		rc = eth_link_status("eth0",&eth_status[0]);
 		if (rc) {
 			LOG_PRINTF("Reading Error Ethernet 0 status\r\n");
@@ -400,8 +411,8 @@ static void *monitoring_thread(void *arg)
 		if (rc) {
 			LOG_PRINTF("Reading Error Ethernet 1 Status\r\n");
 		}
-		rc = eth_slave_status(eth_active_slave);
-		if (rc) {
+		eth_slave_rc = eth_slave_status(eth_active_slave);
+		if (eth_slave_rc) {
 			LOG_PRINTF("Reading Error Ethernet Slave Status\r\n");
 		}
 		rc = read_uio(REG_TIMING_LINK_SWITCH,&tdm_active_link);
@@ -508,7 +519,9 @@ static void *monitoring_thread(void *arg)
 		json_object *jsfps = json_object_new_array();
 		parsing_mon_environment_status_into_object(jdpb, "ethmain", eth_status[0]);
 		parsing_mon_environment_status_into_object(jdpb, "ethbackup", eth_status[1]);
-		parsing_mon_environment_string_into_object(jdpb, "ethslave", eth_active_slave);
+		if (!eth_slave_rc) {
+			parsing_mon_environment_string_into_object(jdpb, "ethslave", eth_active_slave);
+		}
 		parsing_mon_environment_status_into_object(jdpb, "plllocked", pll_locked_val);
 		parsing_mon_environment_status_into_object(jdpb, "tdmlocked", tdm_locked_val);
 
@@ -560,6 +573,10 @@ static void *monitoring_thread(void *arg)
 		parsing_mon_environment_data_into_object(jdpb,"lpdcputemp", ams_temp[0]);
 		parsing_mon_environment_data_into_object(jdpb,"fpdcputemp", ams_temp[1]);
 		parsing_mon_environment_data_into_object(jdpb,"fpgatemp", ams_temp[2]);
+		if (!apu_usage_rc) {
+			parsing_mon_environment_data_into_object(jdpb,"cpu0usage", apu_usage[0]);
+			parsing_mon_environment_data_into_object(jdpb,"cpu1usage", apu_usage[1]);
+		}
 
 		/*for(int n = 0; n<AMS_VOLT_NUM_CHAN;n++){
 			if(n != 11){
