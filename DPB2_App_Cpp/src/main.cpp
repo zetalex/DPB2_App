@@ -242,6 +242,7 @@ static void *monitoring_thread(void *arg)
 	struct timespec stop_dig, stop_hv, stop_lv, stop_dpb;
 	#endif
 	int eth_status[2];
+	char eth_active_slave[16];
 	uint8_t tdm_active_link = -1;
 	uint8_t tdm_main_mgt_status = -1;
 	uint8_t tdm_backup_mgt_status = -1;
@@ -399,6 +400,10 @@ static void *monitoring_thread(void *arg)
 		if (rc) {
 			LOG_PRINTF("Reading Error Ethernet 1 Status\r\n");
 		}
+		rc = eth_slave_status(eth_active_slave);
+		if (rc) {
+			LOG_PRINTF("Reading Error Ethernet Slave Status\r\n");
+		}
 		rc = read_uio(REG_TIMING_LINK_SWITCH,&tdm_active_link);
 		if (rc) {
 			LOG_PRINTF("Reading Error Timing register\r\n");
@@ -503,6 +508,7 @@ static void *monitoring_thread(void *arg)
 		json_object *jsfps = json_object_new_array();
 		parsing_mon_environment_status_into_object(jdpb, "ethmain", eth_status[0]);
 		parsing_mon_environment_status_into_object(jdpb, "ethbackup", eth_status[1]);
+		parsing_mon_environment_string_into_object(jdpb, "ethslave", eth_active_slave);
 		parsing_mon_environment_status_into_object(jdpb, "plllocked", pll_locked_val);
 		parsing_mon_environment_status_into_object(jdpb, "tdmlocked", tdm_locked_val);
 

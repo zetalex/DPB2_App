@@ -598,6 +598,7 @@
     "DPB": {
         "ethmain": "ON",
         "ethbackup": "ON",
+        "ethslave": "MAIN",
         "pcbtemplim": 37.25,
         "lpdcputemplim": 64.357857,
         "fpdcputemplim": 65.481087,
