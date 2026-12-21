@@ -717,17 +717,13 @@ static void *monitoring_thread(void *arg)
 						break;
 					// Tlock
 					case HKDIG_GET_TLNK_LOCK:
-						if(!strcmp(dig_mag_str,"0")){
-							strcpy(dig_mag_str,"OFF");
-						}
-						else{
-							strcpy(dig_mag_str,"ON");
-						}
-						parsing_mon_environment_string_into_object(jdig0, dig_monitor_mag_board_names[i],dig_mag_str);
-						break;				
+						dig_mag_str = pkt.GetNextField();
+						parsing_mon_environment_status_into_object(jdig0, dig_monitor_mag_board_names[i],(dig_mag_str != NULL) && strcmp(dig_mag_str,"0"));
+						break;
 					//Clock
 					case HKDIG_GET_CLOCK:
-						if(!strcmp(dig_mag_str,"0")){
+						dig_mag_str = pkt.GetNextField();
+						if(dig_mag_str == NULL || !strcmp(dig_mag_str,"0")){
 							strcpy(dig_mag_str,"Local");
 						}
 						else{
@@ -786,18 +782,12 @@ static void *monitoring_thread(void *arg)
 							break;
 
 
-						// ON/OFF String
+						// Boolean status
 						case HKDIG_GET_CHN_STATUS:
 						case HKDIG_GET_PED_ENABLE:
 							dig_mag_str = pkt.GetNextField();
 							dig_mag_str = pkt.GetNextField();
-							if(!strcmp(dig_mag_str,"0")){
-								strcpy(dig_mag_str,"OFF");
-							}
-							else{
-								strcpy(dig_mag_str,"ON");
-							}
-							parsing_mon_channel_string_into_object(jdig0channels,j, dig_monitor_mag_chan_names[i],dig_mag_str);
+							parsing_mon_channel_status_into_object(jdig0channels,j, dig_monitor_mag_chan_names[i],(dig_mag_str != NULL) && strcmp(dig_mag_str,"0"));
 							break;
 						//Error
 						case HKDIG_ERRO:
@@ -895,17 +885,13 @@ skip_dig0:
 						break;
 					// Tlock
 					case HKDIG_GET_TLNK_LOCK:
-						if(!strcmp(dig_mag_str,"0")){
-							strcpy(dig_mag_str,"OFF");
-						}
-						else{
-							strcpy(dig_mag_str,"ON");
-						}
-						parsing_mon_environment_string_into_object(jdig1, dig_monitor_mag_board_names[i],dig_mag_str);
-						break;				
+						dig_mag_str = pkt.GetNextField();
+						parsing_mon_environment_status_into_object(jdig1, dig_monitor_mag_board_names[i],(dig_mag_str != NULL) && strcmp(dig_mag_str,"0"));
+						break;
 					//Clock
 					case HKDIG_GET_CLOCK:
-						if(!strcmp(dig_mag_str,"0")){
+						dig_mag_str = pkt.GetNextField();
+						if(dig_mag_str == NULL || !strcmp(dig_mag_str,"0")){
 							strcpy(dig_mag_str,"Local");
 						}
 						else{
@@ -964,18 +950,12 @@ skip_dig0:
 							break;
 
 
-						// ON/OFF String
+						// Boolean status
 						case HKDIG_GET_CHN_STATUS:
 						case HKDIG_GET_PED_ENABLE:
 							dig_mag_str = pkt.GetNextField();
 							dig_mag_str = pkt.GetNextField();
-							if(!strcmp(dig_mag_str,"0")){
-								strcpy(dig_mag_str,"OFF");
-							}
-							else{
-								strcpy(dig_mag_str,"ON");
-							}
-							parsing_mon_channel_string_into_object(jdig1channels,j, dig_monitor_mag_chan_names[i],dig_mag_str);
+							parsing_mon_channel_status_into_object(jdig1channels,j, dig_monitor_mag_chan_names[i],(dig_mag_str != NULL) && strcmp(dig_mag_str,"0"));
 							break;
 						//Error
 						case HKDIG_ERRO:
@@ -1269,8 +1249,8 @@ skip_lv:
 						mag_value = atof(mag_str);
 						parsing_mon_channel_data_into_object(jhvchannels,i,hv_mag_names[j],mag_value);
 						break;
-						case 5: //Power Status
-						parsing_mon_channel_string_into_object(jhvchannels,i,hv_mag_names[j],mag_str);
+						case 5: //Power Status (HV board answers ON/OFF)
+						parsing_mon_channel_status_into_object(jhvchannels,i,hv_mag_names[j],!strcmp(mag_str,"ON"));
 						break;
 						case 10:
 						// If it is the channel error, we strip the most significant bit
@@ -1305,6 +1285,13 @@ skip_hv:
 		json_object_object_add(jdata,"DPB", jdpb);
 
 		const char *serialized_json = json_object_to_json_string(jdata);
+
+		// Monitoring JSON schema validation. Kept commented out for reference only
+		// (it launches an external validator on every period, too slow for the monitoring loop)
+		// rc = json_schema_validate("JSONSchemaMonitoring.json",serialized_json, "mon_temp.json");
+		// if (rc) {
+		// 	LOG_PRINTF("Error validating Monitoring JSON Schema\r\n");
+		// }
 
 		 #ifdef DAQ_MODE
 		 std::string monitoring_subject = "Monitoring";
